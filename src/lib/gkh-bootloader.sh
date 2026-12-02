@@ -334,8 +334,8 @@ gkh_remove_bootloader() {
 
 gkh_boot() {
     _distro="$1"
-    _fw="$3"
-    _esp_partuuid="$6"
+    _fw="$2"
+    _esp_partuuid="$3"
 
     # implemented UEFI only
     [ "$_fw" = "uefi" ] || return 1
