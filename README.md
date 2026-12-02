@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/3e627dbd-23b4-4330-b83e-6f7df5963c8c
     [`cnf`](https://github.com/openSUSE/cnf).
     - Maintain a list of openSUSE packages that can be ignored: legacy,
       deprecated... E.g.: `gnome-bluetooth-1`, `mlocate`...
-    - Maintain a hash map whose keys are binaries no shipped by openSUSE, and
+    - Maintain a hash map whose keys are binaries not shipped by openSUSE, and
       values refer to an openSUSE package that provides a binary with a similar
       functionality. E.g., for Fedora's `toolbox`, install the `distrobox`
       package in openSUSE.
@@ -44,7 +44,7 @@ https://github.com/user-attachments/assets/3e627dbd-23b4-4330-b83e-6f7df5963c8c
   - If the user takes no action, its former OS will start up after the next
     system reboot.
   - On the other hand, the user can decide to stay in openSUSE (via
-    `geeko-hop --commit ...`).
+    `geeko-hop --commit`).
     - Set the openSUSE entry first in the EFI BootOrder variable.
     - Keep an entry in the openSUSE bootloader to boot the previous OS using
       their btrfs snapshots that were created early on.
@@ -313,7 +313,7 @@ Binaries whose matching packages were not found will not be installed. Confirm t
 [I] Install packages in /geeko_root
 ```
 
-`zypper` is called via `chroot`, so using `chroot` an user could check what
+`zypper` is called via `chroot`, so by using `chroot` an user could check what
 packages were installed, or install more if something is missing.
 
 ```
