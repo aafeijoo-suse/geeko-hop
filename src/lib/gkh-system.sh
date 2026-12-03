@@ -693,6 +693,10 @@ gkh_post_install_actions() {
     gkh_mkdir "$GKH_LIB_DIR" || return 1
     gkh_cp "$GKH_LIB_DIR/." "$GKH_LIB_DIR/" "-a" || return 1
 
+    # copy os-release, so we know the previous distro
+    gkh_mkdir "/etc/$GKH_BACKUP_NAME" || return 1
+    gkh_cp "/etc/os-release" "/etc/$GKH_BACKUP_NAME" "-L" || return 1
+
     gkh_confirm "You can review and modify post-install actions performed in \
 $GKH_ROOT_DIR. Confirm to continue" \
         || return 1
