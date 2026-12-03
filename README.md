@@ -488,6 +488,8 @@ Basically, it will create a boot entry in GRUB for Fedora Linux 45, set up
 [`snapper`](https://github.com/openSUSE/snapper), and set openSUSE Leap first in
 the BootOrder EFI variable.
 
+<img width="1280" height="800" alt="commit" src="https://github.com/user-attachments/assets/19e24154-0058-4057-85a8-d82fc4da5545" />
+
 ## Acknowledgments
 
 ♥ SUSE Hack Week 26
