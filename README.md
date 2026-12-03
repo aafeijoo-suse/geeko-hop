@@ -461,7 +461,32 @@ The system will now restart and boot into openSUSE Leap. Confirm to continue [y/
 
 Use the `--commit` option to set openSUSE Leap 16.1 as the new default OS.
 
-TODO
+```
+a@vm:~> sudo geeko-hop --commit
+This action will set openSUSE Leap 16.1 as the new default OS. Confirm to continue [y/N]: y
+[I] Generate boot entry in GRUB for Fedora Linux 45 (Workstation Edition)
+[I] Copy /etc/grub.d/40_custom
+[I] Install packages required for Snapper
+...
+[I] Create Snapper configuration
+[I] Configure /etc/fstab
+[I] Copy /etc/fstab
+[I] Verified syntax of /etc/fstab
+[I] Configure SUSE_BTRFS_SNAPSHOT_BOOTING in /etc/default/grub
+[I] Copy /etc/default/grub
+[I] Create read-only base snapshot
+[I] Create read-write root snapshot
+[I] Get btrfs id of root snapshot /.snapshots/2/snapshot
+[I] Set /.snapshots/2/snapshot with id 365 as default btrfs subvolume
+...
+[I] Get BootOrder EFI variable
+[I] Set openSUSE Leap boot entry 0001 first in BootNext EFI variable
+The system will now restart. Confirm to continue [y/N]:
+```
+
+Basically, it will create a boot entry in GRUB for Fedora Linux 45, set up
+[`snapper`](https://github.com/openSUSE/snapper), and set openSUSE Leap first in
+the BootOrder EFI variable.
 
 ## Acknowledgments
 

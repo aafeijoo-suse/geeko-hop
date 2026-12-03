@@ -16,6 +16,8 @@ GKH_systemd_boot_NAME="systemd-boot"
 GKH_EFI_BOOT_ORDER=
 GKH_EFI_NEW_BOOT_ID=
 GKH_GRUB_ESP_DIR=
+GKH_GRUB_CUSTOM_ENTRY="/etc/grub.d/40_custom"
+GKH_GRUB_CUSTOM_ENTRY_TMP_FILE=
 
 gkh_is_secure_boot_enabled() {
     _var="$GKH_EFIVARS_DIR/SecureBoot-$GKH_SECURE_BOOT_GUID"
@@ -158,14 +160,8 @@ gkh_remove_efi_boot_next() {
     return 0
 }
 
-gkh_remove_grub_from_esp() {
-    gkh_remove_dir "$GKH_GRUB_ESP_DIR"
-}
-
-gkh_install_grub() {
-    _distro_id="$1"
-    _arch="$2"
-    _secure_boot="$3"
+gkh_grub_install_package() {
+    _arch="$1"
 
     # map system architecture to string used in package name
     case "$_arch" in
@@ -175,7 +171,10 @@ gkh_install_grub() {
     gkh_info "Install $_pkg in $GKH_ROOT_DIR"
     gkh_install_package "$_pkg" || return 1
 
-    # configure grub
+    return 0
+}
+
+gkh_grub_configure() {
     if ! [ -e "$GKH_ROOT_DIR/etc/default/grub" ]; then
         gkh_error "Missing $GKH_ROOT_DIR/etc/default/grub"
         return 1
@@ -202,10 +201,21 @@ gkh_install_grub() {
                 ;;
         esac
     fi
+    return 0
+}
+
+gkh_grub_remove_from_esp() {
+    gkh_remove_dir "$GKH_GRUB_ESP_DIR"
+}
+
+gkh_grub_install_in_esp() {
+    _distro_id="$1"
+    _secure_boot="$2"
 
     GKH_GRUB_ESP_DIR="/boot/efi/EFI/$_distro_id/"
     gkh_info "Install $GKH_grub_NAME in $GKH_GRUB_ESP_DIR"
-    gkh_cleanup_add_task gkh_remove_grub_from_esp
+    # only remove ESP dir if it did not exist before!
+    [ -e "$GKH_GRUB_ESP_DIR" ] || gkh_cleanup_add_task gkh_grub_remove_from_esp
 
     # Secure Boot => shim
     if [ "$_secure_boot" -eq 1 ]; then
@@ -218,7 +228,7 @@ gkh_install_grub() {
             gkh_error "Failed to symlink /usr/share/efi/x86_64 to /usr/lib64/efi ($?)"
             return 1
         fi
-        if ! chroot "$GKH_ROOT_DIR" /usr/sbin/shim-install > /dev/null 2>&1; then
+        if ! chroot "$GKH_ROOT_DIR" /usr/sbin/shim-install > /dev/null; then
             gkh_error "Failed to install $GKH_grub_NAME via shim-install ($?)"
             return 1
         fi
@@ -227,14 +237,14 @@ gkh_install_grub() {
             --target=x86_64-efi \
             --efi-directory=/boot/efi \
             --bootloader-id="$_distro_id" \
-            --recheck > /dev/null 2>&1; then
+            --recheck > /dev/null; then
             gkh_error "Failed to install $GKH_grub_NAME via grub2-install ($?)"
             return 1
         fi
     fi
 
     gkh_info "Generate grub.cfg"
-    if ! chroot "$GKH_ROOT_DIR" /usr/sbin/grub2-mkconfig -o /boot/grub2/grub.cfg > /dev/null 2>&1; then
+    if ! chroot "$GKH_ROOT_DIR" /usr/sbin/grub2-mkconfig -o /boot/grub2/grub.cfg > /dev/null; then
         gkh_error "Failed to generate grub.cfg ($?)"
         return 1
     fi
@@ -264,8 +274,9 @@ gkh_install_bootloader() {
     # install bootloader in ESP
     case "$_bootloader" in
         grub)
-            gkh_install_grub "$_distro_id" "$_arch" "$_secure_boot" \
-                || return 1
+            gkh_grub_install_package "$_arch" || return 1
+            gkh_grub_configure || return 1
+            gkh_grub_install_in_esp "$_distro_id" "$_secure_boot" || return 1
             ;;
         systemd-boot)
             #TODO: implement systemd-boot installation
@@ -320,7 +331,7 @@ gkh_remove_bootloader() {
             GKH_GRUB_ESP_DIR="$_esp_dir/EFI/$_distro_id/"
             if [ -e "$GKH_GRUB_ESP_DIR" ]; then
                 gkh_info "Remove $GKH_grub_NAME from $GKH_GRUB_ESP_DIR"
-                gkh_remove_grub_from_esp || return 1
+                gkh_grub_remove_from_esp || return 1
             fi
             ;;
         systemd-boot)
@@ -351,6 +362,102 @@ gkh_boot() {
     gkh_info "Set BootNext EFI variable to boot $(gkh_print_name "$_distro")"
     gkh_set_efi_boot_next "$GKH_EFI_NEW_BOOT_ID" || return 1
     gkh_cleanup_add_task gkh_remove_efi_boot_next
+
+    return 0
+}
+
+gkh_restore_grub_custom_entry() {
+    if [ -e "$GKH_GRUB_CUSTOM_ENTRY_TMP_FILE" ]; then
+        gkh_cp "$GKH_GRUB_CUSTOM_ENTRY_TMP_FILE" "$GKH_GRUB_CUSTOM_ENTRY" "-a" \
+            || return 1
+        rm -f "$GKH_GRUB_CUSTOM_ENTRY_TMP_FILE"
+    fi
+    return 0
+}
+
+gkh_grub_generate_backup_entry() {
+    _backup_id="$1"
+    _backup_pretty_name="$2"
+    _secure_boot="$3"
+    _esp_uuid="$4"
+
+    _title="Geeko Backup"
+    [ -n "$_backup_pretty_name" ] && _title="$_backup_pretty_name - $_title"
+
+    _chainloader="grubx64.efi"
+    [ "$_secure_boot" -eq 1 ] && _chainloader="shimx64.efi"
+
+    if [ -e "$GKH_GRUB_CUSTOM_ENTRY" ]; then
+        if ! GKH_GRUB_CUSTOM_ENTRY_TMP_FILE="$(mktemp)"; then
+            gkh_error "Failed to create temporary file ($?)"
+            return 1
+        fi
+        gkh_cp "$GKH_GRUB_CUSTOM_ENTRY" "$GKH_GRUB_CUSTOM_ENTRY_TMP_FILE" "-a" \
+            || return 1
+        gkh_cleanup_add_task gkh_restore_grub_custom_entry
+    fi
+
+    {
+        printf "menuentry '%s' --class %s --class gnu-linux --class gnu --class os {\n" \
+            "$_title" "$_backup_id"
+        printf '    insmod part_gpt\n'
+        printf '    insmod fat\n'
+        printf '    insmod chain\n'
+        printf '    search --no-floppy --fs-uuid --set=root %s\n' \
+            "$_esp_uuid"
+        printf '    chainloader /EFI/%s/%s\n' "$_backup_id" "$_chainloader"
+        printf '}\n'
+    } >> "$GKH_GRUB_CUSTOM_ENTRY"
+
+    return 0
+}
+
+gkh_generate_backup_bootloader_entry() {
+    _backup_id="$1"
+    _backup_pretty_name="$2"
+    _secure_boot="$3"
+    _bootloader="$4"
+    _esp_uuid="$5"
+
+    case "$_bootloader" in
+        grub)
+            gkh_info "Generate boot entry in $GKH_grub_NAME for $_backup_pretty_name"
+            if ! gkh_grub_generate_backup_entry \
+                "$_backup_id" "$_backup_pretty_name" "$_secure_boot" "$_esp_uuid"; then
+                gkh_error "Failed to generate boot entry in $GKH_grub_NAME ($?)"
+                return 1
+            fi
+            ;;
+        systemd-boot)
+            #TODO: add backup entry in systemd-boot
+            return 1
+            ;;
+    esac
+
+    return 0
+}
+
+gkh_boost_bootloader() {
+    _distro="$1"
+    _bootloader="$2"
+    _esp_partuuid="$3"
+
+    # get id for distro
+    _distro_id="$(gkh_get_esp_distro_id "$_distro")" || return 1
+
+    # get id of the openSUSE entry
+    _boot_id="$(gkh_get_efi_boot_ids "$_esp_partuuid" "$_distro_id" non-nx)" \
+        || return 1
+
+    # get current BootOrder
+    gkh_info "Get BootOrder EFI variable"
+    GKH_EFI_BOOT_ORDER="$(gkh_get_efi_boot_order)" || return 1
+    gkh_cleanup_add_task gkh_restore_boot_order
+
+    # set openSUSE first in BootOrder
+    gkh_info "Set $(gkh_print_name "$_distro") boot entry $_boot_id first in \
+BootNext EFI variable"
+    gkh_set_efi_boot_order "${_boot_id},${GKH_EFI_BOOT_ORDER}" || return 1
 
     return 0
 }

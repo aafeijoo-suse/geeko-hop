@@ -26,11 +26,6 @@ gkh_get_system_info() {
     fi
     gkh_info "OS name: $os_name"
     gkh_info "OS version: $os_version"
-    #TODO: enable more distros
-    if [ "$os_id" != "fedora" ]; then
-        gkh_error "Hop in $os_name not yet implemented"
-        return 1
-    fi
 
     # get system architecture
     system_arch="$(uname -m)"
@@ -39,11 +34,6 @@ gkh_get_system_info() {
         return 1
     fi
     gkh_info "System architecture: $system_arch"
-    #TODO: enable more archs
-    if [ "$system_arch" != "x86_64" ] && [ "$system_arch" != "aarch64" ]; then
-        gkh_error "Hop in $system_arch not yet implemented"
-        return 1
-    fi
 
     # get system firmware
     system_fw="bios"
@@ -51,11 +41,6 @@ gkh_get_system_info() {
         system_fw="uefi"
     fi
     gkh_info "System firmware: $(gkh_print_name "$system_fw")"
-    #TODO: enable legacy BIOS?
-    if [ "$system_fw" != "uefi" ]; then
-        gkh_error "Hop in $(gkh_print_name "$system_fw") not yet implemented"
-        return 1
-    fi
 
     # get Secure Boot
     secure_boot=0
@@ -73,11 +58,6 @@ gkh_get_system_info() {
     if [ -z "$bootloader" ]; then
         gkh_error "Hop implemented only with the following bootloaders: \
 $(GKH_grub_NAME), $(GKH_systemd_boot_NAME)."
-        return 1
-    fi
-    #TODO: enable systemd-boot
-    if [ "$bootloader" = "systemd-boot" ]; then
-        gkh_error "Hop in $(gkh_print_name "$bootloader") not yet implemented"
         return 1
     fi
 
@@ -179,11 +159,6 @@ $(GKH_grub_NAME), $(GKH_systemd_boot_NAME)."
         return 1
     fi
     gkh_info "rootfs FSTYPE: $rootfs_fstype"
-    #TODO: enable non-btrfs filesystems
-    if [ "$rootfs_fstype" != "btrfs" ]; then
-        gkh_error "Hop in $rootfs_fstype not yet implemented"
-        return 1
-    fi
 
     return 0
 }
@@ -259,7 +234,7 @@ gkh_generate_fstab() {
     done < /etc/fstab
 
     if findmnt --verify --fstab --tab-file "$GKH_ROOT_DIR/etc/fstab" \
-        --target "$GKH_ROOT_DIR" > /dev/null; then
+        --target "$GKH_ROOT_DIR" > /dev/null 2>&1; then
         gkh_info "Verified syntax of $GKH_ROOT_DIR/etc/fstab"
     else
         gkh_error "Verification of $GKH_ROOT_DIR/etc/fstab failed"

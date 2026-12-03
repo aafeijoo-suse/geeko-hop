@@ -272,12 +272,12 @@ gkh_bind_mount_vfs() {
         [ "$_d" = "$_esp_dir" ] && _target_dir="/boot/efi"
         gkh_mkdir "$_target_dir" || return 1
         if ! mount --rbind "$_d" "${GKH_ROOT_DIR}${_target_dir}"; then
-            gkh_error "Failed to bind mount $_d to ${GKH_ROOT_DIR}${_target_dir}"
+            gkh_error "Failed to bind mount $_d to ${GKH_ROOT_DIR}${_target_dir} ($?)"
             return 1
         fi
         GKH_MOUNTS="${GKH_ROOT_DIR}/${_target_dir} $GKH_MOUNTS"
         if ! mount --make-rslave "${GKH_ROOT_DIR}${_target_dir}"; then
-            gkh_error "Failed to make rslave mount ${GKH_ROOT_DIR}${_target_dir}"
+            gkh_error "Failed to make rslave mount ${GKH_ROOT_DIR}${_target_dir} ($?)"
             return 1
         fi
     done
@@ -285,7 +285,7 @@ gkh_bind_mount_vfs() {
     # the chicken-egg problem: mask selinux in GKH_ROOT_DIR
     if [ -e /sys/fs/selinux ]; then
         if ! mount -t tmpfs -o ro,size=1M tmpfs "$GKH_ROOT_DIR/sys/fs/selinux"; then
-            gkh_error "Failed to mask $GKH_ROOT_DIR/sys/fs/selinux"
+            gkh_error "Failed to mask $GKH_ROOT_DIR/sys/fs/selinux ($?)"
             return 1
         fi
         GKH_MOUNTS="${GKH_ROOT_DIR}/sys/fs/selinux $GKH_MOUNTS"

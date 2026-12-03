@@ -67,10 +67,7 @@ while [ $# -gt 0 ]; do
     fi
     case $1 in
         --commit)
-            #TODO: implement --commit option
             GKH_COMMIT=1
-            gkh_error "$1 option not yet implemented"
-            exit 1
             ;;
         --boot)
             GKH_BOOT=1
@@ -134,34 +131,6 @@ gkh_check_deps || exit 1
 # warn about non-default modes
 [ -n "$GKH_NON_INTERACTIVE" ] && gkh_warn "Non-interactive mode"
 
-# get distribution to hop to by other means
-[ -n "$hop_to_from_name" ] && hop_to="$hop_to_from_name"
-if [ -z "$hop_to" ]; then
-    if [ -n "$GKH_NON_INTERACTIVE" ]; then
-        gkh_error "Missing DISTRIBUTION argument: leap, tumbleweed."
-        exit 1
-    elif ! gkh_option hop_to "Select distribution:" "leap" "tumbleweed"; then
-        exit 1
-    fi
-elif [ "$hop_to" != "leap" ] && [ "$hop_to" != "tumbleweed" ]; then
-    gkh_error "Hop to $hop_to not implemented"
-    exit 1
-fi
-
-# usr-merged
-for _d in /bin /sbin /lib /lib64; do
-    if [ -e "$_d" ] && [ ! -L "$_d" ]; then
-        gkh_error "Hop from split-usr not supported"
-        exit 1
-    fi
-done
-
-# rootfs must be writable
-if [ ! -w / ]; then
-    gkh_error "Read-only rootfs"
-    exit 1
-fi
-
 # get system info: OS, arch, fw...
 # shellcheck disable=SC2034
 os_id=
@@ -202,17 +171,99 @@ rootfs_uuid=
 # shellcheck disable=SC2034
 rootfs_fstype=
 
+# get (and print) system info
+if [ -n "$GKH_COMMIT" ] || [ -n "$GKH_BOOT" ] || [ -n "$GKH_CLEAN" ]; then
+    gkh_get_system_info > /dev/null || exit 1
+else
+    gkh_get_system_info || exit 1
+fi
+
+# commit changes
+if [ -n "$GKH_COMMIT" ]; then
+    # unset the chroot directory, we're running in the new distro
+    unset GKH_ROOT_DIR
+
+    gkh_confirm "This action will set $os_name $os_version as the new default \
+OS. Confirm to continue" \
+        || exit 0
+
+    # generate a bootloader entry to boot the previous distribution
+    # shellcheck disable=SC1090,SC1091
+    backup_id="$(. /etc/$GKH_BACKUP_NAME/os-release 2> /dev/null && printf '%s' "${ID:-}")"
+    # shellcheck disable=SC1090,SC1091
+    backup_pretty_name="$(. /etc/$GKH_BACKUP_NAME/os-release 2> /dev/null && printf '%s' "${PRETTY_NAME:-}")"
+    if [ -z "$backup_id" ]; then
+        gkh_error "Failed to identify previous OS"
+        exit 1
+    fi
+    gkh_generate_backup_bootloader_entry \
+        "$backup_id" "$backup_pretty_name" \
+        "$secure_boot" "$bootloader" "$esp_uuid" \
+        || exit 1
+
+    # set up snapper
+    if [ "$rootfs_fstype" = "btrfs" ]; then
+        gkh_snapper_setup \
+            "${os_id#opensuse-}" "$secure_boot" "$bootloader" \
+            "$esp_dir" "$rootfs_dev" \
+            || exit 1
+    fi
+
+    # set openSUSE first in EFI BootOrder
+    gkh_boost_bootloader \
+        "${os_id#opensuse-}" "$bootloader" "$esp_partuuid" \
+        || exit 1
+
+    # force SELinux relabel on first boot
+    if [ -e "/etc/selinux/config" ] && ! echo "-F" > /.autorelabel; then
+        gkh_error "Failed to create /.autorelabel ($?)"
+        exit 1
+    fi
+
+    gkh_confirm "The system will now restart. Confirm to continue" \
+        || exit 1
+
+    reboot
+    exit 0
+fi
+
+# get distribution to hop to by other means
+[ -n "$hop_to_from_name" ] && hop_to="$hop_to_from_name"
+if [ -z "$hop_to" ]; then
+    if [ -n "$GKH_NON_INTERACTIVE" ]; then
+        gkh_error "Missing DISTRIBUTION argument: leap, tumbleweed."
+        exit 1
+    elif ! gkh_option hop_to "Select distribution:" "leap" "tumbleweed"; then
+        exit 1
+    fi
+elif [ "$hop_to" != "leap" ] && [ "$hop_to" != "tumbleweed" ]; then
+    gkh_error "Hop to $hop_to not implemented"
+    exit 1
+fi
+
+# usr-merged
+for _d in /bin /sbin /lib /lib64; do
+    if [ -e "$_d" ] && [ ! -L "$_d" ]; then
+        gkh_error "Split-usr not supported"
+        exit 1
+    fi
+done
+
+# rootfs must be writable
+if [ ! -w / ]; then
+    gkh_error "Read-only rootfs"
+    exit 1
+fi
+
 # boot again?
 if [ -n "$GKH_BOOT" ]; then
-    gkh_get_system_info > /dev/null || exit 1
-    gkh_boot "$hop_to"  "$system_fw" "$esp_partuuid" || exit 1
+    gkh_boot "$hop_to" "$system_fw" "$esp_partuuid" || exit 1
     reboot
     exit 0
 fi
 
 # clean everything from a previous run
 if [ -n "$GKH_CLEAN" ]; then
-    gkh_get_system_info > /dev/null || exit 1
     gkh_confirm "This action will remove all data from \
 $(gkh_print_name "$hop_to"). Confirm to continue" \
         || exit 0
@@ -229,8 +280,35 @@ $(gkh_print_name "$hop_to"). Confirm to continue" \
     exit 0
 fi
 
-# get and print system info
-gkh_get_system_info || exit 1
+#TODO: enable more distros
+if [ "$os_id" != "fedora" ]; then
+    gkh_error "Hop in $os_name not yet implemented"
+    exit 1
+fi
+
+#TODO: enable more archs
+if [ "$system_arch" != "x86_64" ] && [ "$system_arch" != "aarch64" ]; then
+    gkh_error "Hop in $system_arch not yet implemented"
+    exit 1
+fi
+
+#TODO: enable legacy BIOS?
+if [ "$system_fw" != "uefi" ]; then
+    gkh_error "Hop in $(gkh_print_name "$system_fw") not yet implemented"
+    exit 1
+fi
+
+#TODO: enable systemd-boot
+if [ "$bootloader" = "systemd-boot" ]; then
+    gkh_error "Hop in $(gkh_print_name "$bootloader") not yet implemented"
+    exit 1
+fi
+
+#TODO: enable non-btrfs filesystems
+if [ "$rootfs_fstype" != "btrfs" ]; then
+    gkh_error "Hop in $rootfs_fstype not yet implemented"
+    exit 1
+fi
 
 # confirm and log hop start
 gkh_confirm "Start hop to $(gkh_print_name "$hop_to")?" || exit 0
