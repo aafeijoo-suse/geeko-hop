@@ -22,7 +22,7 @@ GKH_SHELL_BUILTINS=" alias bg cd command fc fg getopts hash jobs read type \
 GKH_DNF_BINARIES=" dnf dnf4 microdnf dnf-3 dnf5 dnf5daemon-server yum "
 GKH_IGNORE_BINARIES="$GKH_SHELL_BUILTINS $GKH_DNF_BINARIES adduser \
  apropos.man-db bashbug-64 gen_grub_cfgstub grub2-switch-to-blscfg grubby \
- ifenslave liveinst man.man-db whatis.man-db whois.md "
+ ifenslave liveinst man.man-db shepherd-bins whatis.man-db whois.md "
 # static list of openSUSE packages that can be ignored: legacy, deprecated, etc.
 #TODO: curate list of ignored openSUSE packages
 GKH_IGNORE_PACKAGES=" arptables ebtables gnome-bluetooth-1 gnu-netcat mlocate \
