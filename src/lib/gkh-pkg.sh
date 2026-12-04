@@ -17,12 +17,14 @@ GKH_FEDORA_DESKTOP_PACKAGES=" gnome-shell:gnome plasma-workspace:kde \
  mate-session-manager:mate budgie-desktop:budgie sway:sway "
 # static list of binaries that can be ignored: shell built-ins, etc.
 #TODO: curate list of ignored binaries
+GKH_GEEKO_HOP_BINARIES=" geeko-hop geeko-hop-to-leap geeko-hop-to-tumbleweed "
 GKH_SHELL_BUILTINS=" alias bg cd command fc fg getopts hash jobs read type \
  ulimit umask unalias wait "
 GKH_DNF_BINARIES=" dnf dnf4 microdnf dnf-3 dnf5 dnf5daemon-server yum "
-GKH_IGNORE_BINARIES="$GKH_SHELL_BUILTINS $GKH_DNF_BINARIES adduser \
- apropos.man-db bashbug-64 gen_grub_cfgstub grub2-switch-to-blscfg grubby \
- ifenslave liveinst man.man-db shepherd-bins whatis.man-db whois.md "
+GKH_IGNORE_BINARIES="$GKH_GEEKO_HOP_BINARIES $GKH_SHELL_BUILTINS \
+ $GKH_DNF_BINARIES adduser apropos.man-db bashbug-64 gen_grub_cfgstub \
+ grub2-switch-to-blscfg grubby ifenslave liveinst man.man-db shepherd-bins \
+ whatis.man-db whois.md "
 # static list of openSUSE packages that can be ignored: legacy, deprecated, etc.
 #TODO: curate list of ignored openSUSE packages
 GKH_IGNORE_PACKAGES=" arptables ebtables gnome-bluetooth-1 gnu-netcat mlocate \
