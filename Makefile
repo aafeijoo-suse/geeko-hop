@@ -1,7 +1,7 @@
 prefix ?= /usr
 libdir ?= ${prefix}/lib
 pkglibdir ?= ${libdir}/geeko-hop
-sbindir ?= ${prefix}/sbin
+bindir ?= ${prefix}/bin
 mandir ?= ${prefix}/share/man
 man = man/geeko-hop.8
 
@@ -22,11 +22,11 @@ check:
 
 install: all
 	mkdir -p $(DESTDIR)$(pkglibdir)
-	mkdir -p $(DESTDIR)$(sbindir)
+	mkdir -p $(DESTDIR)$(bindir)
 	mkdir -p $(DESTDIR)$(mandir)/man8
-	install -m 0755 src/geeko-hop.sh $(DESTDIR)$(sbindir)/geeko-hop
-	ln -srf $(DESTDIR)$(sbindir)/geeko-hop $(DESTDIR)$(sbindir)/geeko-hop-to-leap
-	ln -srf $(DESTDIR)$(sbindir)/geeko-hop $(DESTDIR)$(sbindir)/geeko-hop-to-tumbleweed
+	install -m 0755 src/geeko-hop.sh $(DESTDIR)$(bindir)/geeko-hop
+	ln -srf $(DESTDIR)$(bindir)/geeko-hop $(DESTDIR)$(bindir)/geeko-hop-to-leap
+	ln -srf $(DESTDIR)$(bindir)/geeko-hop $(DESTDIR)$(bindir)/geeko-hop-to-tumbleweed
 	cp -arx src/lib/*.sh $(DESTDIR)$(pkglibdir)
 	install -m 0644 $(man) $(DESTDIR)$(mandir)/man8/$${man##*/}
 
