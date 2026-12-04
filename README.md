@@ -72,6 +72,32 @@ To:
   - Filesystem: btrfs
   - Encryption: unencrypted or encrypted via password
 
+## Install from OBS
+
+### Fedora
+
+Available repositories: https://download.opensuse.org/repositories/home:/afeijoo:/devel:/fedora/
+
+E.g., for Fedora Rawhide:
+
+- DNF5:
+
+```
+$ dnf config-manager addrepo --from-repofile=https://download.opensuse.org/repositories/home:/afeijoo:/devel:/fedora/Fedora_Rawhide/home:afeijoo:devel:fedora.repo
+```
+
+- DNF4:
+
+```
+$ dnf config-manager --add-repo https://download.opensuse.org/repositories/home:/afeijoo:/devel:/fedora/Fedora_Rawhide/home:afeijoo:devel:fedora.repo
+```
+
+Then install normally:
+
+```
+$ dnf install geeko-hop
+```
+
 ## Example: Fedora 45 → openSUSE Leap 16.1
 
 ### Start
