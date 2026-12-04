@@ -102,6 +102,15 @@ gkh_snapper_configure_system() {
     return 0
 }
 
+gkh_snapper_restore_default_btrfs_subvolume() {
+    gkh_info "Restore default btrfs top-level subvolume"
+    if ! btrfs subvolume set-default 5 /; then
+        gkh_error "Failed to restore default btrfs top-level subvolume ($?)"
+        return 1
+    fi
+    return 0
+}
+
 gkh_snapper_setup() {
     _distro="$1"
     _secure_boot="$2"
@@ -161,6 +170,7 @@ gkh_snapper_setup() {
 btrfs subvolume ($?)"
         return 1
     fi
+    gkh_cleanup_add_task gkh_snapper_restore_default_btrfs_subvolume
 
     # copy updated system configuration into root snapshot
     gkh_cp "/etc/fstab" "$_root_snapshot/etc/fstab" "-f -a" || return 1
