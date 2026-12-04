@@ -28,7 +28,7 @@ install: all
 	ln -srf $(DESTDIR)$(sbindir)/geeko-hop $(DESTDIR)$(sbindir)/geeko-hop-to-leap
 	ln -srf $(DESTDIR)$(sbindir)/geeko-hop $(DESTDIR)$(sbindir)/geeko-hop-to-tumbleweed
 	cp -arx src/lib/*.sh $(DESTDIR)$(pkglibdir)
-	install -m 0644 $(man) $(DESTDIR)$(mandir)/man8/$(man)
+	install -m 0644 $(man) $(DESTDIR)$(mandir)/man8/$${man##*/}
 
 clean:
 	$(RM) $(man)
