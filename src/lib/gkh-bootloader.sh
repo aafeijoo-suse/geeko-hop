@@ -209,8 +209,9 @@ gkh_grub_remove_from_esp() {
 }
 
 gkh_grub_install_in_esp() {
-    _distro_id="$1"
-    _secure_boot="$2"
+    _arch="$1"
+    _distro_id="$2"
+    _secure_boot="$3"
 
     GKH_GRUB_ESP_DIR="/boot/efi/EFI/$_distro_id/"
     gkh_info "Install $GKH_grub_NAME in $GKH_GRUB_ESP_DIR"
@@ -220,12 +221,12 @@ gkh_grub_install_in_esp() {
     # Secure Boot => shim
     if [ "$_secure_boot" -eq 1 ]; then
         # MokManager.efi and shim.efi moved from /usr/lib64/efi/ to
-        # /usr/share/efi/x86_64/ in openSUSE, but shim-install expects the
+        # /usr/share/efi/<ARCH>/ in openSUSE, but shim-install expects the
         # first directory
         if ! [ -d "$GKH_ROOT_DIR/usr/lib64/efi" ] \
-            && [ -d "$GKH_ROOT_DIR/usr/share/efi/x86_64" ] \
-            && ! chroot "$GKH_ROOT_DIR" ln -sfn /usr/share/efi/x86_64 /usr/lib64/efi; then
-            gkh_error "Failed to symlink /usr/share/efi/x86_64 to /usr/lib64/efi ($?)"
+            && [ -d "$GKH_ROOT_DIR/usr/share/efi/$_arch" ] \
+            && ! chroot "$GKH_ROOT_DIR" ln -sfn "/usr/share/efi/$_arch" /usr/lib64/efi; then
+            gkh_error "Failed to symlink /usr/share/efi/$_arch to /usr/lib64/efi ($?)"
             return 1
         fi
         if ! chroot "$GKH_ROOT_DIR" /usr/sbin/shim-install > /dev/null; then
@@ -233,8 +234,12 @@ gkh_grub_install_in_esp() {
             return 1
         fi
     else
+        # map system architecture to string used in target
+        case "$_arch" in
+            aarch64) _arch="arm64" ;;
+        esac
         if ! chroot "$GKH_ROOT_DIR" /usr/sbin/grub2-install \
-            --target=x86_64-efi \
+            --target="$_arch-efi" \
             --efi-directory=/boot/efi \
             --bootloader-id="$_distro_id" \
             --recheck > /dev/null; then
@@ -276,7 +281,8 @@ gkh_install_bootloader() {
         grub)
             gkh_grub_install_package "$_arch" || return 1
             gkh_grub_configure || return 1
-            gkh_grub_install_in_esp "$_distro_id" "$_secure_boot" || return 1
+            gkh_grub_install_in_esp "$_arch" "$_distro_id" "$_secure_boot" \
+                || return 1
             ;;
         systemd-boot)
             #TODO: implement systemd-boot installation
