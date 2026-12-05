@@ -2,7 +2,7 @@
 # Copyright 2026 SUSE LLC
 # SPDX-License-Identifier: Apache-2.0
 
-GKH_DEPS=" awk blkid curl find findmnt jq lsattr lsblk sed tar tr "
+GKH_DEPS=" awk blkid curl efibootmgr find findmnt jq lsattr lsblk sed tar tr "
 
 # shellcheck disable=SC2034
 GKH_leap_NAME="openSUSE Leap"

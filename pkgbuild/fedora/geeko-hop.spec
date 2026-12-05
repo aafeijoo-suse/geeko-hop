@@ -28,6 +28,7 @@ BuildRequires:  libxslt
 Requires:       coreutils
 Requires:       curl
 Requires:       e2fsprogs
+Requires:       efibootmgr
 Requires:       findutils
 Requires:       gawk
 Requires:       jq
