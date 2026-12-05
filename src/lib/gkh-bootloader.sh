@@ -102,6 +102,13 @@ gkh_get_efi_boot_ids() {
     _distro_id="$2"
     _exclude_filter="$3"
 
+    # use only the first part of the PARTUUID, at least some images do not use
+    # the full value on the EFI entry...
+    # $ blkid -s PARTUUID -o value /dev/vda1
+    # 511fa2c1-01
+    # $ efibootmgr | grep fedora
+    # Boot0002* Fedora	HD(1,MBR,0x511fa2c1,0x8800,0xfa000)/\EFI\fedora\shimaa64.efi
+    _partuuid="${_partuuid%%-*}"
     _boot_entries="$(efibootmgr | grep "$_partuuid.*\\\\EFI\\\\$_distro_id\\\\")"
     _ret="$?"
     if [ "$_ret" -ne 0 ]; then
