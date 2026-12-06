@@ -65,7 +65,7 @@ To:
 
 ## Supported features
 
-- Architecture: x86_64
+- Architectures: x86_64, aarch64
 - Firmware: UEFI
 - Bootloader: GRUB
 - rootfs:

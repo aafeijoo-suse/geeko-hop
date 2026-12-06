@@ -1,7 +1,6 @@
 - systemd-boot
 - rootfs encrypted via TPM
 - Install SLES => != registry + SCC
-- aarch64
 - Rootfs with non-btrfs filesystem: ext3/4...
 - Support Ubuntu
 - Support Debian
