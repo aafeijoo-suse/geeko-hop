@@ -200,7 +200,7 @@ OS. Confirm to continue" \
     fi
     gkh_generate_backup_bootloader_entry \
         "$backup_id" "$backup_pretty_name" \
-        "$secure_boot" "$bootloader" "$esp_uuid" \
+        "$system_arch" "$secure_boot" "$bootloader" "$esp_uuid" \
         || exit 1
 
     # set up snapper

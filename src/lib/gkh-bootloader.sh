@@ -391,14 +391,20 @@ gkh_restore_grub_custom_entry() {
 gkh_grub_generate_backup_entry() {
     _backup_id="$1"
     _backup_pretty_name="$2"
-    _secure_boot="$3"
-    _esp_uuid="$4"
+    _arch="$3"
+    _secure_boot="$4"
+    _esp_uuid="$5"
 
     _title="Geeko Backup"
     [ -n "$_backup_pretty_name" ] && _title="$_backup_pretty_name - $_title"
 
-    _chainloader="grubx64.efi"
-    [ "$_secure_boot" -eq 1 ] && _chainloader="shimx64.efi"
+    case "$_arch" in
+        x86_64) _arch="x64" ;;
+        aarch64) _arch="aa64" ;;
+    esac
+
+    _chainloader="grub${_arch}.efi"
+    [ "$_secure_boot" -eq 1 ] && _chainloader="shim${_arch}.efi"
 
     if [ -e "$GKH_GRUB_CUSTOM_ENTRY" ]; then
         if ! GKH_GRUB_CUSTOM_ENTRY_TMP_FILE="$(mktemp)"; then
@@ -428,15 +434,16 @@ gkh_grub_generate_backup_entry() {
 gkh_generate_backup_bootloader_entry() {
     _backup_id="$1"
     _backup_pretty_name="$2"
-    _secure_boot="$3"
-    _bootloader="$4"
-    _esp_uuid="$5"
+    _arch="$3"
+    _secure_boot="$4"
+    _bootloader="$5"
+    _esp_uuid="$6"
 
     case "$_bootloader" in
         grub)
             gkh_info "Generate boot entry in $GKH_grub_NAME for $_backup_pretty_name"
             if ! gkh_grub_generate_backup_entry \
-                "$_backup_id" "$_backup_pretty_name" "$_secure_boot" "$_esp_uuid"; then
+                "$_backup_id" "$_backup_pretty_name" "$_arch" "$_secure_boot" "$_esp_uuid"; then
                 gkh_error "Failed to generate boot entry in $GKH_grub_NAME ($?)"
                 return 1
             fi
