@@ -113,10 +113,11 @@ gkh_snapper_restore_default_btrfs_subvolume() {
 
 gkh_snapper_setup() {
     _distro="$1"
-    _secure_boot="$2"
-    _bootloader="$3"
-    _esp_dir="$4"
-    _rootfs_dev="$5"
+    _arch="$2"
+    _secure_boot="$3"
+    _bootloader="$4"
+    _esp_dir="$5"
+    _rootfs_dev="$6"
 
     # install packages
     gkh_snapper_install_packages "$_bootloader" || return 1
@@ -212,7 +213,8 @@ $GKH_SNAPPER_SNAPSHOT_MNT directory ($?)"
     case "$_bootloader" in
         grub)
             _distro_id=$(gkh_get_esp_distro_id "$_distro") || return 1
-            gkh_grub_install_in_esp "$_distro_id" "$_secure_boot" || return 1
+            gkh_grub_install_in_esp "$_arch" "$_distro_id" "$_secure_boot" \
+                || return 1
             ;;
         systemd-boot)
             #TODO: implement systemd-boot installation

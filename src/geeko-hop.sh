@@ -206,7 +206,7 @@ OS. Confirm to continue" \
     # set up snapper
     if [ "$rootfs_fstype" = "btrfs" ]; then
         gkh_snapper_setup \
-            "${os_id#opensuse-}" "$secure_boot" "$bootloader" \
+            "${os_id#opensuse-}" "$system_arch" "$secure_boot" "$bootloader" \
             "$esp_dir" "$rootfs_dev" \
             || exit 1
     fi
