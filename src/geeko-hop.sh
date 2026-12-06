@@ -352,7 +352,10 @@ gkh_migrate_system_conf \
     || exit 1
 
 # find matching system packages and install them in GKH_ROOT_DIR
-gkh_install_packages "$os_id" "$os_name" "$hop_to" "$bootloader" || exit 1
+gkh_install_packages \
+    "$os_id" "$os_name" \
+    "$hop_to" \
+    "$system_arch" "$bootloader" || exit 1
 
 # perform some required actions after packages are installed
 gkh_post_install_actions "$os_id" || exit 1

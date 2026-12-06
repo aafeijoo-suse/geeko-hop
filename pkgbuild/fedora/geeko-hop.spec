@@ -31,6 +31,7 @@ Requires:       e2fsprogs
 Requires:       efibootmgr
 Requires:       findutils
 Requires:       gawk
+Requires:       glibc-common
 Requires:       jq
 Requires:       sed
 Requires:       tar

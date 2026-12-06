@@ -155,7 +155,8 @@ gkh_install_packages() {
     _os_id="$1"
     _os_name="$2"
     _hop_to="$3"
-    _bootloader="$4"
+    _arch="$4"
+    _bootloader="$5"
 
     # check if busybox is installed in this system
     _prefer_busybox=
@@ -264,6 +265,18 @@ gkh_install_packages() {
 be installed. Confirm to continue" \
             || return 1
     fi
+
+    # force at least one kernel package
+    _kernel_pkg="kernel-default"
+    case "$_arch" in
+        aarch64)
+            _page_size="$(getconf PAGESIZE)"
+            if [ "$_page_size" = "65536" ]; then
+                _kernel_pkg="kernel-64kb"
+            fi
+            ;;
+    esac
+    GKH_INSTALL_PACKAGES="$GKH_INSTALL_PACKAGES $_kernel_pkg"
 
     # packages required for bootloader
     case "$_bootloader" in
