@@ -198,6 +198,11 @@ gkh_grub_configure() {
             return 1
         fi
     fi
+    gkh_info "Disable /etc/grub.d/31_efi_bootnext in /etc/default/grub"
+    if ! printf 'GRUB_DISABLE_BOOTNEXT="true"\n' >> "$GKH_ROOT_DIR/etc/default/grub"; then
+        gkh_error "Failed to configure GRUB_DISABLE_BOOTNEXT in $GKH_ROOT_DIR/etc/default/grub ($?)"
+        return 1
+    fi
     if _grub_abs="$(chroot "$GKH_ROOT_DIR" grub2-probe --target=abstraction /boot 2> /dev/null | tr '\n' ' ')" \
         && [ -n "$_grub_abs" ]; then
         gkh_info "$GKH_grub_NAME abstractions: ${_grub_abs}"
