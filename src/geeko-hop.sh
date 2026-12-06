@@ -141,6 +141,8 @@ os_name=
 # shellcheck disable=SC2034
 system_arch=
 # shellcheck disable=SC2034
+system_bare_metal=
+# shellcheck disable=SC2034
 system_fw=
 # shellcheck disable=SC2034
 secure_boot=
@@ -355,7 +357,8 @@ gkh_migrate_system_conf \
 gkh_install_packages \
     "$os_id" "$os_name" \
     "$hop_to" \
-    "$system_arch" "$bootloader" || exit 1
+    "$system_arch" "$system_bare_metal" "$bootloader" \
+    || exit 1
 
 # perform some required actions after packages are installed
 gkh_post_install_actions "$os_id" || exit 1

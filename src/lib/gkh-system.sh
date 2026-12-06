@@ -35,6 +35,11 @@ gkh_get_system_info() {
     fi
     gkh_info "System architecture: $system_arch"
 
+    # get bare-metal hw
+    system_bare_metal=1
+    systemd-detect-virt -q --vm 2> /dev/null && system_bare_metal=0
+    gkh_info "System bare metal: $(gkh_print_yesno "$system_bare_metal")"
+
     # get system firmware
     system_fw="bios"
     if [ -d /sys/firmware/efi ]; then

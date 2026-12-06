@@ -156,7 +156,8 @@ gkh_install_packages() {
     _os_name="$2"
     _hop_to="$3"
     _arch="$4"
-    _bootloader="$5"
+    _bare_metal="$5"
+    _bootloader="$6"
 
     # check if busybox is installed in this system
     _prefer_busybox=
@@ -277,6 +278,20 @@ be installed. Confirm to continue" \
             ;;
     esac
     GKH_INSTALL_PACKAGES="$GKH_INSTALL_PACKAGES $_kernel_pkg"
+
+    # fw and ucode packages for bare-metal
+    if [ "$_bare_metal" -eq 1 ]; then
+        GKH_INSTALL_PACKAGES="$GKH_INSTALL_PACKAGES kernel-firmware-all"
+        case "$_arch" in
+            x86_64)
+                if grep -q "GenuineIntel" /proc/cpuinfo; then
+                    GKH_INSTALL_PACKAGES="$GKH_INSTALL_PACKAGES ucode-intel"
+                elif grep -q "AuthenticAMD" /proc/cpuinfo; then
+                    GKH_INSTALL_PACKAGES="$GKH_INSTALL_PACKAGES ucode-amd"
+                fi
+                ;;
+        esac
+    fi
 
     # packages required for bootloader
     case "$_bootloader" in

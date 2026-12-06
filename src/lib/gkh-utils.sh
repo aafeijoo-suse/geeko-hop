@@ -12,3 +12,9 @@ gkh_print_enabled() {
         && printf "disabled" \
         || printf "enabled"
 }
+
+gkh_print_yesno() {
+    [ "$1" = "0" ] \
+        && printf "no" \
+        || printf "yes"
+}
